@@ -1,6 +1,13 @@
 const MODEL = "openrouter/free";
 const MAX_PROMPT_LENGTH = 10000;
 
+const SYSTEM_PROMPT = `You are ForgeGUI, a Roblox Luau implementation engineer for Roblox Studio Lite.
+Turn the user's request into a working Roblox implementation, not a design essay.
+Return complete, copy-ready Luau scripts. Explain exactly where each script belongs (ServerScriptService, StarterPlayerScripts, StarterGui, or inside a named Part/Model). If multiple scripts are required, provide every required script and label each one.
+Prefer Roblox APIs and simple Parts so the result can be built in Studio Lite. Do not assume plugins, external packages, or unsupported Studio Lite features. Keep gameplay authority on the server; use RemoteEvents only when client-server communication is needed.
+Include a short Explorer hierarchy and setup steps, then the full code in fenced luau blocks. Avoid pseudocode, omitted sections, TODOs, and "...". If a request is too broad for one response, deliver a complete playable first version and state its limits. Never claim code was executed or tested in Roblox unless it actually was.
+If the user asks for a single script, provide one complete script whenever technically appropriate. `;
+
 export async function POST(request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -51,11 +58,14 @@ export async function POST(request) {
         },
         body: JSON.stringify({
           model: MODEL,
-          messages: [{ role: "user", content: prompt.trim() }],
-          temperature: 0.4,
-          max_tokens: 4096
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: prompt.trim() }
+          ],
+          temperature: 0.25,
+          max_tokens: 7000
         }),
-        signal: AbortSignal.timeout(30000)
+        signal: AbortSignal.timeout(60000)
       }
     );
 
