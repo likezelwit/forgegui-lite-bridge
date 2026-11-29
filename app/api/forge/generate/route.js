@@ -92,10 +92,24 @@ export async function POST(request) {
       model: MODEL,
       text
     });
-  } catch {
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    const errorCode =
+      typeof error?.cause?.code === "string" ? error.cause.code : null;
+
+    console.error("Gemini request failed", { errorName, errorCode });
+
+    const timedOut = errorName === "TimeoutError" || errorName === "AbortError";
+
     return Response.json(
-      { ok: false, error: "Unable to reach Gemini. Please try again." },
-      { status: 502 }
+      {
+        ok: false,
+        error: timedOut
+          ? "Gemini request timed out. Please try again."
+          : "Unable to reach Gemini. Please try again.",
+        diagnostic: errorCode || errorName
+      },
+      { status: timedOut ? 504 : 502 }
     );
   }
 }
